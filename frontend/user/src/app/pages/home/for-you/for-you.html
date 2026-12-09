@@ -1,0 +1,56 @@
+@let t = i18n.t();
+@if (profileService.profile()) {
+  <section class="band foryou" id="pour-toi" aria-labelledby="for-you-title">
+    <div class="wrap">
+      <div class="sec">
+        <div>
+          <h2 id="for-you-title">{{ t.forYouTitle }}</h2>
+          <p class="lead">{{ t.forYouLead }}</p>
+          <div class="pchips">
+            @for (chip of chips(); track chip) {
+              <span class="tag">{{ chip }}</span>
+            }
+            <button
+              type="button"
+              class="link"
+              (click)="profileService.openWizard()"
+            >
+              {{ t.editProfile }}
+            </button>
+          </div>
+        </div>
+        <a [routerLink]="listLink()" (click)="presetCompatible()">{{
+          t.seeAll
+        }}</a>
+      </div>
+      <div class="cards">
+        @for (item of scholarships(); track item.id; let i = $index) {
+          <app-scholarship-card [scholarship]="item" [index]="i" />
+        } @empty {
+          <p class="empty">{{ t.noneForYou }}</p>
+        }
+      </div>
+      @if (universities().length) {
+        <h3 class="mt-8 mb-4">{{ t.forYouUniversities }}</h3>
+        <div class="cards">
+          @for (item of universities(); track item.id; let i = $index) {
+            <app-university-card [university]="item" [index]="i" />
+          }
+        </div>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="band" id="pour-toi" aria-labelledby="cta-title">
+    <div class="wrap cta">
+      <svg viewBox="0 0 140 90" aria-hidden="true"><use href="#s-find" /></svg>
+      <div>
+        <h2 id="cta-title">{{ t.ctaTitle }}</h2>
+        <p>{{ t.ctaLead }}</p>
+      </div>
+      <button type="button" class="btn g" (click)="profileService.openWizard()">
+        {{ t.start }}
+      </button>
+    </div>
+  </section>
+}

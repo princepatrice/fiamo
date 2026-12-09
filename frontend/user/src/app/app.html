@@ -1,0 +1,20 @@
+@let t = i18n.t();
+<app-svg-sprite />
+<a class="skip" href="#main">{{ t.skipToContent }}</a>
+@if (sampleMode) {
+  <div class="note">
+    <b>{{ t.sampleModeNote }}</b>
+  </div>
+}
+<app-site-header />
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>
+<div class="kente" aria-hidden="true"></div>
+<app-site-footer />
+@if (profile.wizardOpen()) {
+  <app-profile-wizard />
+}
+@if (palette.open()) {
+  <app-command-palette />
+}

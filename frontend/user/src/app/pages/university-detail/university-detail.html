@@ -1,0 +1,295 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let state = loader.state();
+<section class="band pt-6">
+  <div class="wrap">
+    <a class="back" [routerLink]="i18n.link(segments.universities)"
+      >← {{ t.backToUniversities }}</a
+    >
+    @if (state.status === "loading") {
+      <p class="meta" role="status">{{ t.loading }}</p>
+    } @else if (state.status === "error") {
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="loader.retry()"
+      />
+    } @else {
+      @let d = state.data;
+      @let u = d.university;
+      @let c = d.country;
+      @let yearly = total();
+      <div class="cover">
+        <app-university-photo
+          [photo]="u.photo"
+          [code]="u.countryCode"
+          [name]="u.name"
+          [height]="280"
+          [linkCredit]="true"
+        />
+        <div class="tags">
+          @if (u.isSampleData) {
+            <span class="tag">{{ t.sampleTag }}</span>
+          }
+          <span class="tag">{{ t.institutionLabels[u.institutionType] }}</span>
+          @if (u.financialAidPolicy === "need_blind") {
+            <span class="tag ok">{{ t.needBlind }}</span>
+          }
+        </div>
+      </div>
+      <h1>{{ u.name }}</h1>
+      <p class="meta mt-2">
+        <app-country-flag [code]="u.countryCode" [emoji]="c.flagEmoji" />{{
+          u.city
+        }},
+        <a [routerLink]="i18n.link(segments.countries, c.code)">{{
+          c.name | loc: lang
+        }}</a>
+      </p>
+
+      <dl class="facts my-6">
+        <div>
+          <dt class="k">{{ t.levels }}</dt>
+          <dd>
+            <b>
+              @for (level of u.levels; track level; let last = $last) {
+                {{ t.levelLabels[level] }}{{ last ? "" : ", " }}
+              }
+            </b>
+          </dd>
+        </div>
+        <div>
+          <dt class="k">{{ t.teachingLanguage }}</dt>
+          <dd>
+            <b>
+              @for (
+                code of u.languagesOfInstruction;
+                track code;
+                let last = $last
+              ) {
+                {{ t.languageNames[code] ?? code }}{{ last ? "" : ", " }}
+              }
+            </b>
+          </dd>
+        </div>
+        <div>
+          <dt class="k">{{ t.tuition }}</dt>
+          <dd>
+            <b>{{ tuitionText() ?? t.costUnknown }}</b>
+          </dd>
+        </div>
+        <div>
+          <dt class="k">{{ t.applicationFee }}</dt>
+          <dd>
+            <b>{{ feeText() }}</b>
+            @if (u.feeWaiverPossible) {
+              <span class="tag ok ms-2">{{ t.feeWaiver }}</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt class="k">{{ t.applicationPlatform }}</dt>
+          <dd>
+            <b>{{ t.platformLabels[u.applicationPlatform] }}</b>
+          </dd>
+        </div>
+        <div>
+          <dt class="k">{{ t.prepRequired }}</dt>
+          <dd>
+            <b>{{ u.preparatoryYearForBac ? t.prepValue : t.none }}</b>
+          </dd>
+        </div>
+      </dl>
+
+      <div class="detail">
+        <div>
+          <section aria-labelledby="eligibility-title">
+            <h2 id="eligibility-title">{{ t.yourEligibility }}</h2>
+            @if (criteria(); as list) {
+              <p class="font-bold">{{ verdict() }}</p>
+              <app-criteria-list [criteria]="list" />
+              <button
+                type="button"
+                class="link"
+                (click)="profileService.openWizard()"
+              >
+                {{ t.editProfile }}
+              </button>
+            } @else {
+              <p>{{ t.eligibilityPrompt }}</p>
+              <button
+                type="button"
+                class="btn g"
+                (click)="profileService.openWizard()"
+              >
+                {{ t.start }}
+              </button>
+            }
+          </section>
+
+          <section aria-labelledby="description-title">
+            <h2 id="description-title">{{ t.description }}</h2>
+            <p>{{ u.description | loc: lang }}</p>
+          </section>
+
+          <section aria-labelledby="admission-title">
+            <h2 id="admission-title">{{ t.admissionRequirements }}</h2>
+            <p>{{ u.admissionRequirements | loc: lang }}</p>
+            @if (u.preparatoryYearForBac) {
+              <div class="warn mt-3">
+                <span>{{ t.prepNote }}</span>
+              </div>
+            }
+            @if (u.financialAidPolicy === "need_blind") {
+              <div class="warn good mt-3">
+                <span>{{ t.needBlindNote }}</span>
+              </div>
+            }
+          </section>
+
+          <section aria-labelledby="programmes-title">
+            <h2 id="programmes-title">{{ t.programmes }}</h2>
+            <ul class="soon pw">
+              @for (program of d.programs; track program.id) {
+                <li>
+                  <div>
+                    <span
+                      class="thumb grid place-items-center bg-[var(--color-brand-soft)]"
+                    >
+                      <svg
+                        viewBox="0 0 64 64"
+                        width="44"
+                        height="44"
+                        aria-hidden="true"
+                      >
+                        <use href="#g-dip" />
+                      </svg>
+                    </span>
+                    <span>
+                      <b>{{ program.name | loc: lang }}</b>
+                      <span class="meta block">
+                        {{ t.levelLabels[program.level] }} ·
+                        {{ t.durationMonths(program.durationMonths) }} ·
+                        {{
+                          t.languageNames[program.language] ?? program.language
+                        }}
+                      </span>
+                      <span class="meta block">
+                        {{ t.tuition }} :
+                        {{ program.tuitionPerYear | fcfa: lang }}
+                        {{ t.perYear }}
+                        @if (program.intakeDates.length) {
+                          · {{ t.intake }} :
+                          {{ program.intakeDates[0] | longDate: lang }}
+                        }
+                      </span>
+                      @if (!program.isSampleData) {
+                        <a
+                          class="link"
+                          [href]="program.applicationUrl"
+                          target="_blank"
+                          rel="noopener"
+                          >{{ t.officialSite }}</a
+                        >
+                      }
+                    </span>
+                  </div>
+                </li>
+              } @empty {
+                <li class="empty">{{ t.noProgrammes }}</li>
+              }
+            </ul>
+          </section>
+
+          <section aria-labelledby="rules-title">
+            <h2 id="rules-title">{{ t.countryRules(c.name | loc: lang) }}</h2>
+            <app-country-rules [country]="c" />
+          </section>
+
+          <section aria-labelledby="scholarships-title">
+            <h2 id="scholarships-title">{{ t.scholarshipsForUniversity }}</h2>
+            <div class="cards">
+              @for (item of d.scholarships; track item.id; let i = $index) {
+                <app-scholarship-card [scholarship]="item" [index]="i" />
+              } @empty {
+                <p class="empty">{{ t.noScholarshipsForUniversity }}</p>
+              }
+            </div>
+          </section>
+        </div>
+
+        <aside class="side" [attr.aria-label]="t.estimatedCostPerYear">
+          <h2 class="text-lg">{{ t.estimatedCostPerYear }}</h2>
+          <div class="cost">
+            <div>
+              <span>{{ t.tuition }}</span>
+              <span>{{
+                u.estimatedTuitionXofPerYear !== null
+                  ? (u.estimatedTuitionXofPerYear | fcfa: lang)
+                  : t.costUnknown
+              }}</span>
+            </div>
+            <div>
+              <span>{{ t.livingCost }}</span>
+              <span>{{ c.estimatedLivingCostXofPerYear | fcfa: lang }}</span>
+            </div>
+            <div class="tot">
+              <span>{{ t.estimatedTotal }}</span>
+              <span>{{
+                yearly !== null ? "≈ " + (yearly | fcfa: lang) : t.costUnknown
+              }}</span>
+            </div>
+          </div>
+          @if (pathway(); as best) {
+            <div class="path">
+              <b>{{ t.bestPathway }}</b>
+              <a
+                [routerLink]="
+                  i18n.link(segments.scholarships, best.scholarship.id)
+                "
+                >{{ best.scholarship.name | loc: lang }}</a
+              >
+              <span>
+                {{ t.remainingPerYear }} :
+                <b class="left">{{ best.remainingXof | fcfa: lang }}</b>
+                @if (yearly !== null) {
+                  <small class="meta"
+                    >({{ t.insteadOf }} {{ yearly | fcfa: lang }})</small
+                  >
+                }
+              </span>
+            </div>
+          }
+          @if (u.isSampleData) {
+            <span class="btn text-center" aria-disabled="true">{{
+              t.officialSite
+            }}</span>
+            <p class="meta">{{ t.sampleLinkDisabled }}</p>
+          } @else {
+            <a
+              class="btn text-center"
+              [href]="u.websiteUrl"
+              target="_blank"
+              rel="noopener"
+              >{{ t.officialSite }}</a
+            >
+            @if (u.internationalAdmissionsUrl) {
+              <a
+                class="btn g text-center"
+                [href]="u.internationalAdmissionsUrl"
+                target="_blank"
+                rel="noopener"
+                >{{ t.admissionsPage }}</a
+              >
+            }
+          }
+          @if (u.lastVerifiedAt) {
+            <p class="meta">
+              {{ t.lastVerified(u.lastVerifiedAt | longDate: lang) }}
+            </p>
+          }
+          <app-official-note />
+        </aside>
+      </div>
+    }
+  </div>
+</section>

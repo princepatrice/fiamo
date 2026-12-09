@@ -1,0 +1,46 @@
+@let m = model();
+<svg
+  [attr.viewBox]="'0 0 320 ' + m.height"
+  preserveAspectRatio="xMidYMax slice"
+  aria-hidden="true"
+  focusable="false"
+  class="h-full w-full"
+>
+  <defs>
+    <linearGradient [attr.id]="m.gradientId" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" [attr.stop-color]="m.sky[0]" />
+      <stop offset="1" [attr.stop-color]="m.sky[1]" />
+    </linearGradient>
+  </defs>
+  <rect
+    width="320"
+    [attr.height]="m.height"
+    [attr.fill]="'url(#' + m.gradientId + ')'"
+  />
+  <circle
+    [attr.cx]="m.sunX"
+    [attr.cy]="m.sunY"
+    [attr.r]="m.sunR"
+    fill="#fff6d5"
+    opacity=".9"
+  />
+  <g fill="#fff" opacity=".85">
+    @for (e of m.clouds; track $index) {
+      <ellipse
+        [attr.cx]="e.cx"
+        [attr.cy]="e.cy"
+        [attr.rx]="e.rx"
+        [attr.ry]="e.ry"
+      />
+    }
+  </g>
+  <path [attr.d]="m.backHill" [attr.fill]="m.sky[2]" />
+  <use
+    [attr.href]="m.landmarkHref"
+    [attr.x]="m.landmarkX"
+    [attr.y]="m.landmarkY"
+    [attr.width]="m.landmarkSize"
+    [attr.height]="m.landmarkSize"
+  />
+  <path [attr.d]="m.frontHill" [attr.fill]="m.sky[3]" />
+</svg>

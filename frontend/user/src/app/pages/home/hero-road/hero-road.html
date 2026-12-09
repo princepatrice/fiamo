@@ -1,0 +1,87 @@
+@let m = model();
+<svg [attr.viewBox]="'0 0 ' + m.width + ' ' + m.height" focusable="false">
+  <circle
+    [attr.cx]="m.sunX"
+    [attr.cy]="m.sunY"
+    [attr.r]="m.sunR"
+    fill="#ffce00"
+  />
+  <g
+    fill="none"
+    stroke="#fff"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    opacity=".8"
+  >
+    @for (bird of m.birds; track $index) {
+      <path [attr.d]="bird" />
+    }
+  </g>
+  <g fill="#fff" opacity=".9">
+    @for (e of m.clouds; track $index) {
+      <ellipse
+        [attr.cx]="e.cx"
+        [attr.cy]="e.cy"
+        [attr.rx]="e.rx"
+        [attr.ry]="e.ry"
+      />
+    }
+  </g>
+  @for (hill of m.hills; track $index) {
+    <path [attr.d]="hill.d" [attr.fill]="hill.fill" />
+  }
+  <path
+    [attr.d]="m.path"
+    fill="none"
+    stroke="#1d1600"
+    stroke-width="16"
+    stroke-linecap="round"
+    opacity=".35"
+  />
+  <path
+    class="draw"
+    pathLength="1"
+    [attr.d]="m.path"
+    fill="none"
+    stroke="#f4e9d0"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+  <path
+    class="dash"
+    [attr.d]="m.path"
+    fill="none"
+    stroke="#ffce00"
+    stroke-width="2"
+    stroke-dasharray="8 10"
+  />
+  @for (stop of m.stops; track stop.code; let i = $index) {
+    <g class="pop" [style.animation-delay]="0.5 + i * 0.18 + 's'">
+      <use
+        [attr.href]="'#lm-' + stop.code"
+        [attr.x]="stop.x - stop.size / 2"
+        [attr.y]="stop.y - stop.size - 6"
+        [attr.width]="stop.size"
+        [attr.height]="stop.size"
+      />
+      <circle
+        [attr.cx]="stop.x"
+        [attr.cy]="stop.y"
+        [attr.r]="stop.first ? 7 : 5"
+        fill="#fff"
+        stroke="#d21034"
+        stroke-width="3"
+      />
+      <text [attr.x]="stop.x" [attr.y]="stop.y + 24" text-anchor="middle">
+        {{ stop.label }}
+      </text>
+    </g>
+  }
+  <use
+    href="#plane"
+    [attr.x]="m.width - 120"
+    [attr.y]="m.height * 0.22"
+    width="56"
+    height="34"
+  />
+</svg>

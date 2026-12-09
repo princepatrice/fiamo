@@ -1,0 +1,141 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let f = filters();
+@let state = catalogue.state();
+<section class="band">
+  <div class="wrap">
+    <div class="pagehead mb-6">
+      <div>
+        <h1>{{ t.universitiesTitle }}</h1>
+        <p class="lead">{{ t.universitiesLead }}</p>
+      </div>
+      <div class="art" aria-hidden="true">
+        <app-scene [code]="artCode()" [height]="170" />
+      </div>
+    </div>
+
+    <form
+      class="filters"
+      [attr.aria-label]="t.universitiesTitle"
+      (submit)="$event.preventDefault()"
+    >
+      <label>
+        {{ t.filterCountry }}
+        <select #country (change)="patch({ countryCode: country.value })">
+          <option value="" [selected]="!f.countryCode">
+            {{ t.allCountries }}
+          </option>
+          @for (item of countries(); track item.code) {
+            <option
+              [value]="item.code"
+              [selected]="f.countryCode === item.code"
+            >
+              {{ i18n.text(item.name) }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ t.filterTeachingLanguage }}
+        <select
+          #language
+          (change)="patch({ teachingLanguage: language.value })"
+        >
+          <option value="" [selected]="!f.teachingLanguage">{{ t.any }}</option>
+          @for (code of languages(); track code) {
+            <option [value]="code" [selected]="f.teachingLanguage === code">
+              {{ t.languageNames[code] ?? code }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ t.maxBudget }}
+        <select #budget (change)="onBudget(budget.value)">
+          @for (amount of budgets; track amount) {
+            <option [value]="amount" [selected]="f.maxBudgetXof === amount">
+              {{
+                amount === noLimit
+                  ? t.budgetNoLimit
+                  : t.budgetUpTo(amount | fcfa: lang)
+              }}
+            </option>
+          }
+        </select>
+      </label>
+      <div class="checks">
+        <label>
+          <input
+            #direct
+            type="checkbox"
+            [checked]="f.directEntry"
+            (change)="patch({ directEntry: direct.checked })"
+          />
+          {{ t.directEntry }}
+        </label>
+        <label>
+          <input
+            #noTest
+            type="checkbox"
+            [checked]="f.noLanguageTest"
+            (change)="patch({ noLanguageTest: noTest.checked })"
+          />
+          {{ t.noLanguageTest }}
+        </label>
+      </div>
+      <div class="checks">
+        <label>
+          <input
+            #support
+            type="checkbox"
+            [checked]="f.supportAvailable"
+            (change)="patch({ supportAvailable: support.checked })"
+          />
+          {{ t.supportAvailable }}
+        </label>
+        <label>
+          <input
+            #noFee
+            type="checkbox"
+            [checked]="f.noApplicationFee"
+            (change)="patch({ noApplicationFee: noFee.checked })"
+          />
+          {{ t.noApplicationFee }}
+        </label>
+      </div>
+    </form>
+
+    @if (state.status === "error") {
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="catalogue.load()"
+      />
+    } @else if (state.status === "loading") {
+      <p class="meta" role="status">{{ t.loading }}</p>
+    } @else {
+      <div class="count">
+        <b role="status">{{ t.resultsUniversities(results().length) }}</b>
+        <button type="button" class="link" (click)="reset()">
+          {{ t.reset }}
+        </button>
+      </div>
+      <div class="cards">
+        @for (item of shown(); track item.id; let i = $index) {
+          <app-university-card [university]="item" [index]="i % pageSize" />
+        } @empty {
+          <p class="empty">{{ t.noResults }}</p>
+        }
+      </div>
+      @if (results().length > shown().length) {
+        <div class="more-row">
+          <span class="meta">{{
+            t.showingOf(shown().length, results().length)
+          }}</span>
+          <button type="button" class="btn g" (click)="showMore()">
+            {{ t.loadMore }}
+          </button>
+        </div>
+      }
+    }
+  </div>
+</section>

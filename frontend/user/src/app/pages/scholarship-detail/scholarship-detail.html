@@ -1,0 +1,261 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let state = loader.state();
+<section class="band pt-6">
+  <div class="wrap">
+    <a class="back" [routerLink]="i18n.link(segments.scholarships)"
+      >← {{ t.backToScholarships }}</a
+    >
+    @if (state.status === "loading") {
+      <p class="meta" role="status">{{ t.loading }}</p>
+    } @else if (state.status === "error") {
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="loader.retry()"
+      />
+    } @else {
+      @let d = state.data;
+      @let s = d.scholarship;
+      @let days = daysLeft();
+      <div class="cover">
+        <app-scene [code]="s.destinationCountryCodes[0] ?? ''" [height]="280" />
+        <div class="tags">
+          @if (s.isSampleData) {
+            <span class="tag">{{ t.sampleTag }}</span>
+          }
+          <app-togolese-badge [value]="s.openToTogolese" />
+          <span class="tag">{{
+            s.fundingType === "full" ? t.fundingFull : t.fundingPartial
+          }}</span>
+        </div>
+      </div>
+      <h1>{{ s.name | loc: lang }}</h1>
+      <p class="meta mt-2">
+        {{ s.funder }} ·
+        @for (code of s.destinationCountryCodes; track code; let last = $last) {
+          <app-country-flag
+            [code]="code"
+            [emoji]="countryByCode().get(code)?.flagEmoji ?? ''"
+          />{{ (countryByCode().get(code)?.name | loc: lang) || code
+          }}{{ last ? "" : ", " }}
+        }
+      </p>
+
+      <div class="facts my-6">
+        <div>
+          <span class="k">{{ t.deadline }}</span>
+          <b>{{ s.deadline ? (s.deadline | longDate: lang) : t.noDeadline }}</b>
+        </div>
+        <div>
+          <span class="k">{{ t.levels }}</span>
+          <b>
+            @for (level of s.levels; track level; let last = $last) {
+              {{ t.levelLabels[level] }}{{ last ? "" : ", " }}
+            }
+          </b>
+        </div>
+        <div>
+          <span class="k">{{ t.amount }}</span>
+          <b>{{
+            s.amount
+              ? (s.amount | loc: lang)
+              : s.fundingType === "full"
+                ? t.fundingFull
+                : t.fundingPartial
+          }}</b>
+        </div>
+        @if (stipend(); as money) {
+          <div>
+            <span class="k">{{ t.monthlyStipend }}</span>
+            <b>{{ money }} {{ t.perMonth }}</b>
+          </div>
+        }
+        <div>
+          <span class="k">{{ t.applicant }}</span>
+          <b>{{ t.applicantLabels[s.applicantRoute] }}</b>
+        </div>
+      </div>
+
+      <div class="detail">
+        <div>
+          <section aria-labelledby="eligibility-title">
+            <h2 id="eligibility-title">{{ t.yourEligibility }}</h2>
+            @if (criteria(); as c) {
+              <p class="font-bold">{{ verdict() }}</p>
+              <app-criteria-list [criteria]="c" />
+              <button
+                type="button"
+                class="link"
+                (click)="profileService.openWizard()"
+              >
+                {{ t.editProfile }}
+              </button>
+            } @else {
+              <p>{{ t.eligibilityPrompt }}</p>
+              <button
+                type="button"
+                class="btn g"
+                (click)="profileService.openWizard()"
+              >
+                {{ t.start }}
+              </button>
+            }
+          </section>
+
+          <section aria-labelledby="who-title">
+            <h2 id="who-title">{{ t.whoCanApply }}</h2>
+            <p>{{ s.eligibility | loc: lang }}</p>
+          </section>
+
+          <section aria-labelledby="coverage-title">
+            <h2 id="coverage-title">{{ t.coverage }}</h2>
+            <p>{{ s.coverage | loc: lang }}</p>
+            <div class="tags mt-3">
+              @for (row of coverage(); track row.item) {
+                <span
+                  class="tag"
+                  [class.ok]="row.covered"
+                  [class.off]="!row.covered"
+                >
+                  {{ row.covered ? "✓" : "✕" }} {{ t.coverageLabels[row.item] }}
+                </span>
+              }
+            </div>
+          </section>
+
+          @if (s.requiredDocuments.length) {
+            <section aria-labelledby="documents-title">
+              <h2 id="documents-title">{{ t.documents }}</h2>
+              <ul class="docs">
+                @for (
+                  doc of s.requiredDocuments;
+                  track $index;
+                  let i = $index
+                ) {
+                  <li>
+                    <label>
+                      <input
+                        #box
+                        type="checkbox"
+                        [checked]="ticked().includes(i)"
+                        (change)="toggleDocument(i, box.checked)"
+                      />
+                      <span>{{ doc | loc: lang }}</span>
+                    </label>
+                  </li>
+                }
+              </ul>
+              <div
+                class="meter"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="progress()"
+                [attr.aria-label]="t.documents"
+              >
+                <i [style.width.%]="progress()"></i>
+              </div>
+              <p class="prog">
+                {{
+                  t.documentsProgress(
+                    ticked().length,
+                    s.requiredDocuments.length
+                  )
+                }}
+              </p>
+            </section>
+          }
+
+          @if (s.applicationSteps.length) {
+            <section aria-labelledby="steps-title">
+              <h2 id="steps-title">{{ t.steps }}</h2>
+              <ol class="steps">
+                @for (step of s.applicationSteps; track $index) {
+                  <li>{{ step | loc: lang }}</li>
+                }
+              </ol>
+            </section>
+          }
+
+          <section aria-labelledby="pathway-title">
+            <h2 id="pathway-title">{{ t.possibleUniversities }}</h2>
+            <ul class="soon pw">
+              @for (row of pathway(); track row.university.id) {
+                <li>
+                  <a
+                    [routerLink]="
+                      i18n.link(segments.universities, row.university.id)
+                    "
+                  >
+                    <span class="thumb"
+                      ><app-scene
+                        [code]="row.university.countryCode"
+                        [height]="72"
+                    /></span>
+                    <span>
+                      <b>{{ row.university.name }}</b>
+                      <span class="meta block">{{ row.university.city }}</span>
+                      @if (row.remainingXof !== null) {
+                        <span class="left block">
+                          {{ t.remainingPerYear }} :
+                          {{ row.remainingXof | fcfa: lang }}
+                          @if (
+                            row.totalXof !== null &&
+                            row.totalXof !== row.remainingXof
+                          ) {
+                            <small class="meta"
+                              >({{ t.insteadOf }}
+                              {{ row.totalXof | fcfa: lang }})</small
+                            >
+                          }
+                        </span>
+                      } @else {
+                        <span class="meta block">{{ t.costUnknown }}</span>
+                      }
+                    </span>
+                  </a>
+                </li>
+              } @empty {
+                <li class="empty">{{ t.noPathway }}</li>
+              }
+            </ul>
+          </section>
+        </div>
+
+        <aside class="side" [attr.aria-label]="t.officialSource">
+          @if (days !== null) {
+            <span class="big" [class.gone]="days < 0">
+              {{ days < 0 ? t.expired : t.daysLeft(days) }}
+              <small
+                >{{ t.deadline }} :
+                {{ s.deadline ?? "" | longDate: lang }}</small
+              >
+            </span>
+          } @else {
+            <span class="big">{{ t.noDeadline }}</span>
+          }
+          @if (s.isSampleData) {
+            <span class="btn text-center" aria-disabled="true">{{
+              t.officialSite
+            }}</span>
+            <p class="meta">{{ t.sampleLinkDisabled }}</p>
+          } @else {
+            <a
+              class="btn text-center"
+              [href]="s.applicationUrl"
+              target="_blank"
+              rel="noopener"
+              >{{ t.officialSite }}</a
+            >
+          }
+          @if (s.lastVerifiedAt) {
+            <p class="meta">
+              {{ t.lastVerified(s.lastVerifiedAt | longDate: lang) }}
+            </p>
+          }
+          <app-official-note />
+        </aside>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,328 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let s = step();
+@let d = draft();
+@let c = choices();
+<div class="overlay sheet">
+  <button
+    type="button"
+    class="fixed inset-0 cursor-default"
+    tabindex="-1"
+    [attr.aria-label]="t.close"
+    (click)="close()"
+  ></button>
+  <div
+    class="wiz relative"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wzh"
+  >
+    <div class="top"><app-scene [code]="scene()" [height]="120" /></div>
+    @if (s >= 1 && s <= questionCount) {
+      <div class="bars" aria-hidden="true">
+        @for (bar of bars; track bar) {
+          <i [class.on]="bar <= s"></i>
+        }
+      </div>
+    }
+    <div class="body step-in">
+      @switch (s) {
+        @case (0) {
+          <h2 id="wzh">{{ t.wizardWelcome }}</h2>
+          <p class="sub">{{ t.wizardWelcomeText }}</p>
+          <div class="how gap-2.5">
+            <div>
+              <svg viewBox="0 0 140 90" aria-hidden="true">
+                <use href="#s-find" /></svg
+              ><b>{{ t.howFind }}</b>
+            </div>
+            <div>
+              <svg viewBox="0 0 140 90" aria-hidden="true">
+                <use href="#s-prep" /></svg
+              ><b>{{ t.howPrepare }}</b>
+            </div>
+            <div>
+              <svg viewBox="0 0 140 90" aria-hidden="true">
+                <use href="#s-go" /></svg
+              ><b>{{ t.howApply }}</b>
+            </div>
+          </div>
+          <p class="priv">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect
+                x="3"
+                y="7"
+                width="10"
+                height="8"
+                rx="2"
+                fill="currentColor"
+              />
+              <path
+                d="M5 7V5a3 3 0 0 1 6 0v2"
+                stroke="currentColor"
+                stroke-width="1.8"
+                fill="none"
+              />
+            </svg>
+            {{ t.privacy }}
+          </p>
+        }
+        @case (1) {
+          <h2 id="wzh">{{ t.wLevelTitle }}</h2>
+          <p class="sub">{{ t.wLevelHint }}</p>
+          <div class="chips big">
+            @for (choice of c.level; track choice.value) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.level === choice.value"
+                (click)="setLevel(choice.value)"
+              >
+                {{ choice.label }}<small>{{ choice.hint }}</small>
+              </button>
+            }
+          </div>
+        }
+        @case (2) {
+          <h2 id="wzh">{{ t.wFieldsTitle }}</h2>
+          <p class="sub">{{ t.wMultiHint }}</p>
+          <div class="chips">
+            @for (field of catalogue.fieldsOfStudy(); track field.id) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.fieldIds.includes(field.id)"
+                (click)="toggleField(field.id)"
+              >
+                {{ field.name | loc: lang }}
+              </button>
+            }
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!d.fieldIds.length"
+              (click)="patch({ fieldIds: [] })"
+            >
+              {{ t.notSure }}
+            </button>
+          </div>
+        }
+        @case (3) {
+          <h2 id="wzh">{{ t.wCountriesTitle }}</h2>
+          <p class="sub">{{ t.wMultiHint }}</p>
+          <div class="chips">
+            @for (country of catalogue.countries(); track country.code) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.countryCodes.includes(country.code)"
+                (click)="toggleCountry(country.code)"
+              >
+                <app-country-flag
+                  [code]="country.code"
+                  [emoji]="country.flagEmoji"
+                />{{ country.name | loc: lang }}
+              </button>
+            }
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!d.countryCodes.length"
+              (click)="patch({ countryCodes: [] })"
+            >
+              {{ t.anywhere }}
+            </button>
+          </div>
+        }
+        @case (4) {
+          <h2 id="wzh">{{ t.wBackgroundTitle }}</h2>
+          <p class="sub">{{ t.wBackgroundHint }}</p>
+          <span class="lbl">{{ t.averageLabels[d.level ?? "bachelor"] }}</span>
+          <div class="chips">
+            @for (choice of c.average; track choice.value) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.average === choice.value"
+                (click)="patch({ average: choice.value })"
+              >
+                {{ choice.label }}
+              </button>
+            }
+          </div>
+          <label class="lbl" for="wz-age">{{ t.ageLabel }}</label>
+          <div class="stepper">
+            <button
+              type="button"
+              [attr.aria-label]="t.ageDecrease"
+              (click)="setAge(d.age - 1)"
+            >
+              −
+            </button>
+            <input
+              #age
+              id="wz-age"
+              type="number"
+              inputmode="numeric"
+              min="14"
+              max="60"
+              [value]="d.age"
+              (change)="setAge(+age.value)"
+            />
+            <button
+              type="button"
+              [attr.aria-label]="t.ageIncrease"
+              (click)="setAge(d.age + 1)"
+            >
+              +
+            </button>
+            <span class="meta">{{ t.yearsOld }}</span>
+          </div>
+          @if (d.level !== "bachelor") {
+            <span class="lbl">{{ t.experienceLabel }}</span>
+            <div class="chips">
+              @for (choice of c.experience; track choice.value) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="d.workExperienceYears === choice.value"
+                  (click)="patch({ workExperienceYears: choice.value })"
+                >
+                  {{ choice.label }}
+                </button>
+              }
+            </div>
+          }
+        }
+        @case (5) {
+          <h2 id="wzh">{{ t.wLanguagesTitle }}</h2>
+          <p class="sub">{{ t.wLanguagesHint }}</p>
+          <span class="lbl">{{ t.teachingLanguageLabel }}</span>
+          <div class="chips">
+            @for (choice of c.teaching; track choice.value) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.teachingLanguage === choice.value"
+                (click)="patch({ teachingLanguage: choice.value })"
+              >
+                {{ choice.label }}
+              </button>
+            }
+          </div>
+          <span class="lbl">{{ t.englishLevelLabel }}</span>
+          <div class="chips">
+            @for (choice of c.english; track choice.value) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.englishBand === choice.value"
+                (click)="patch({ englishBand: choice.value })"
+              >
+                {{ choice.label }}
+              </button>
+            }
+          </div>
+          <span class="lbl">{{ t.heldLabel }}</span>
+          <div class="chips">
+            @for (choice of c.held; track choice.value) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.heldCertificates.includes(choice.value)"
+                (click)="toggleHeld(choice.value)"
+              >
+                {{ choice.label }}
+              </button>
+            }
+          </div>
+        }
+        @case (6) {
+          <h2 id="wzh">{{ t.wBudgetTitle }}</h2>
+          <p class="sub">{{ t.wBudgetHint }}</p>
+          <div class="chips big">
+            @for (choice of c.budget; track choice.value) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="d.budgetXof === choice.value"
+                (click)="patch({ budgetXof: choice.value })"
+              >
+                {{ choice.label }}<small>{{ choice.hint }}</small>
+              </button>
+            }
+          </div>
+        }
+        @case (steps.finding) {
+          <div class="finding" aria-live="polite">
+            <svg viewBox="0 0 140 90" aria-hidden="true">
+              <use href="#s-go" />
+            </svg>
+            <h2 id="wzh">{{ t.finding }}</h2>
+          </div>
+        }
+        @default {
+          @if (results(); as r) {
+            <h2 id="wzh">{{ t.foundTitle(r.total, r.universities) }}</h2>
+            <p class="sub">
+              {{ t.foundSummary(r.eligible, r.total - r.eligible) }}
+            </p>
+            <div class="pchips mb-3">
+              @for (chip of r.chips; track $index) {
+                <span class="tag">{{ chip }}</span>
+              }
+            </div>
+            <div class="wres">
+              @for (row of r.rows; track row.id) {
+                <button
+                  type="button"
+                  class="ri w-full border-0 bg-transparent text-start"
+                  (click)="openScholarship(row.id)"
+                >
+                  <span class="th"><app-scene [code]="row.code" /></span>
+                  <span
+                    ><b>{{ row.name }}</b
+                    ><small>{{ row.summary }}</small></span
+                  >
+                  <app-match-ring [score]="row.match" />
+                </button>
+              } @empty {
+                <div class="empty">{{ t.noneForYou }}</div>
+              }
+            </div>
+          }
+        }
+      }
+    </div>
+    <div class="foot">
+      @if (s === 0) {
+        <button type="button" class="ghost" (click)="close()">
+          {{ t.later }}
+        </button>
+        <button type="button" class="btn g" (click)="next()">
+          {{ t.start }} →
+        </button>
+      } @else if (s <= questionCount) {
+        <button type="button" class="ghost" (click)="previous()">
+          ← {{ t.previous }}
+        </button>
+        <span class="meta">{{ t.stepOf(s, questionCount) }}</span>
+        <button
+          type="button"
+          class="btn g"
+          [disabled]="s === 1 && !d.level"
+          (click)="next()"
+        >
+          {{ s === questionCount ? t.seeResults : t.next }} →
+        </button>
+      } @else if (s === steps.results) {
+        <button type="button" class="ghost" (click)="previous()">
+          ← {{ t.editProfile }}
+        </button>
+        <button type="button" class="btn g" (click)="seeRecommendations()">
+          {{ t.seeRecommendations }} →
+        </button>
+      }
+    </div>
+  </div>
+</div>

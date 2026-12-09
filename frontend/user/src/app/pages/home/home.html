@@ -1,0 +1,165 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let state = catalogue.state();
+<section class="band hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <h1 id="hero-title">{{ t.heroTitle }}</h1>
+    <p>{{ t.heroLead }}</p>
+    <app-hero-search />
+  </div>
+  <app-hero-road />
+</section>
+<div class="kente" aria-hidden="true"></div>
+
+<app-for-you />
+
+<section class="band" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title" class="mb-6">{{ t.howTitle }}</h2>
+    <div class="how">
+      <div>
+        <svg viewBox="0 0 140 90" aria-hidden="true">
+          <use href="#s-find" />
+        </svg>
+        <h3>{{ t.howFind }}</h3>
+        <p>{{ t.howFindText }}</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 140 90" aria-hidden="true">
+          <use href="#s-prep" />
+        </svg>
+        <h3>{{ t.howPrepare }}</h3>
+        <p>{{ t.howPrepareText }}</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 140 90" aria-hidden="true"><use href="#s-go" /></svg>
+        <h3>{{ t.howApply }}</h3>
+        <p>{{ t.howApplyText }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (state.status === "error") {
+  <div class="band pt-0">
+    <div class="wrap">
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="catalogue.load()"
+      />
+    </div>
+  </div>
+} @else if (state.status === "loading") {
+  <p class="band pt-0 wrap meta" role="status">{{ t.loading }}</p>
+} @else {
+  <div class="band pt-0">
+    <div class="wrap grid2">
+      <div>
+        <div class="sec">
+          <h2>{{ t.closingSoon }}</h2>
+          <a
+            [routerLink]="i18n.link(segments.scholarships)"
+            (click)="presetClosingSoon()"
+            >{{ t.seeAll }}</a
+          >
+        </div>
+        <ul class="soon">
+          @for (row of soon(); track row.item.id) {
+            <li>
+              <a [routerLink]="i18n.link(segments.scholarships, row.item.id)">
+                <span class="thumb"
+                  ><app-scene
+                    [code]="row.item.destinationCountryCodes[0] ?? ''"
+                    [height]="72"
+                /></span>
+                <span class="big"
+                  >{{ t.daysLeft(row.days)
+                  }}<small>{{
+                    row.item.deadline ?? "" | longDate: lang
+                  }}</small></span
+                >
+                <span>
+                  <b>{{ row.item.name | loc: lang }}</b>
+                  <span class="meta block">{{ row.item.funder }}</span>
+                  @if (row.item.isSampleData) {
+                    <span class="ex">{{ t.sampleTag }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          } @empty {
+            <li class="empty">{{ t.noResults }}</li>
+          }
+        </ul>
+      </div>
+      <div>
+        <div class="sec">
+          <h2>{{ t.popularCountries }}</h2>
+        </div>
+        <div class="ctry">
+          @for (row of countries(); track row.country.code) {
+            <a [routerLink]="i18n.link(segments.countries, row.country.code)">
+              <span class="mini"
+                ><app-scene [code]="row.country.code" [height]="88"
+              /></span>
+              <b>{{ row.country.name | loc: lang }}</b>
+              <span class="meta"
+                >{{ t.countScholarships(row.scholarships) }} ·
+                {{ t.countUniversities(row.universities) }}</span
+              >
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap px-[var(--spacing-gutter)] box-content">
+    <app-official-note />
+  </div>
+
+  <section class="band" aria-labelledby="featured-title">
+    <div class="wrap">
+      <div class="sec">
+        <h2 id="featured-title">{{ t.featuredTitle }}</h2>
+        <a
+          [routerLink]="i18n.link(segments.scholarships)"
+          (click)="presetFullFunding()"
+          >{{ t.seeAll }}</a
+        >
+      </div>
+      <div class="cards">
+        @for (item of featured(); track item.id; let i = $index) {
+          <app-scholarship-card [scholarship]="item" [index]="i" />
+        } @empty {
+          <p class="empty">{{ t.noResults }}</p>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="band pt-0" aria-labelledby="guides-title">
+    <div class="wrap">
+      <div class="sec">
+        <h2 id="guides-title">{{ t.guidesHomeTitle }}</h2>
+        <a [routerLink]="i18n.link(segments.guides)">{{ t.seeAll }}</a>
+      </div>
+      <div class="guides">
+        @for (row of guides(); track row.guide.id) {
+          <a class="gi" [routerLink]="i18n.link(segments.guides, row.guide.id)">
+            <span class="ico"
+              ><svg viewBox="0 0 64 64" aria-hidden="true">
+                <use [attr.href]="row.icon" /></svg
+            ></span>
+            <span>
+              <span class="cat block">{{
+                t.guideCategoryLabels[row.guide.category]
+              }}</span>
+              <b>{{ row.guide.title | loc: lang }}</b>
+            </span>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+}

@@ -1,0 +1,195 @@
+@let t = i18n.t();
+@let f = filters();
+@let state = catalogue.state();
+<section class="band">
+  <div class="wrap">
+    <div class="pagehead mb-6">
+      <div>
+        <h1>{{ t.scholarshipsTitle }}</h1>
+        <p class="lead">{{ t.scholarshipsLead }}</p>
+      </div>
+      <div class="art" aria-hidden="true">
+        <app-scene [code]="artCode()" [height]="170" />
+      </div>
+    </div>
+
+    <form
+      class="filters"
+      role="search"
+      [attr.aria-label]="t.scholarshipsTitle"
+      (submit)="$event.preventDefault()"
+    >
+      <label>
+        {{ t.filterSearch }}
+        <input
+          #searchField
+          type="search"
+          [value]="f.query"
+          (input)="onSearch(searchField.value)"
+        />
+      </label>
+      <label>
+        {{ t.filterLevel }}
+        <select
+          #level
+          (change)="patch({ level: pick(options.levels, level.value) })"
+        >
+          <option value="" [selected]="!f.level">{{ t.anyLevel }}</option>
+          @for (item of options.levels; track item) {
+            <option [value]="item" [selected]="f.level === item">
+              {{ t.levelLabels[item] }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ t.filterCountry }}
+        <select #country (change)="patch({ countryCode: country.value })">
+          <option value="" [selected]="!f.countryCode">
+            {{ t.allCountries }}
+          </option>
+          @for (item of countries(); track item.code) {
+            <option
+              [value]="item.code"
+              [selected]="f.countryCode === item.code"
+            >
+              {{ i18n.text(item.name) }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ t.filterFunding }}
+        <select
+          #funding
+          (change)="
+            patch({ fundingType: pick(options.fundingTypes, funding.value) })
+          "
+        >
+          <option value="" [selected]="!f.fundingType">{{ t.any }}</option>
+          <option value="full" [selected]="f.fundingType === 'full'">
+            {{ t.fundingFull }}
+          </option>
+          <option value="partial" [selected]="f.fundingType === 'partial'">
+            {{ t.fundingPartial }}
+          </option>
+        </select>
+      </label>
+      <label>
+        {{ t.filterApplicant }}
+        <select
+          #route
+          (change)="
+            patch({
+              applicantRoute: pick(options.applicantRoutes, route.value),
+            })
+          "
+        >
+          <option value="" [selected]="!f.applicantRoute">{{ t.any }}</option>
+          @for (item of options.applicantRoutes; track item) {
+            <option [value]="item" [selected]="f.applicantRoute === item">
+              {{ t.applicantLabels[item] }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ t.sortBy }}
+        <select #sort (change)="onSort(sort.value)">
+          <option value="match" [selected]="f.sort === 'match'">
+            {{ t.sortMatch }}
+          </option>
+          <option value="deadline" [selected]="f.sort === 'deadline'">
+            {{ t.sortDeadline }}
+          </option>
+        </select>
+      </label>
+      <div class="checks">
+        <label>
+          <input
+            #togolese
+            type="checkbox"
+            [checked]="f.onlyTogolese"
+            (change)="patch({ onlyTogolese: togolese.checked })"
+          />
+          {{ t.onlyTogolese }}
+        </label>
+        <label>
+          <input
+            #open
+            type="checkbox"
+            [checked]="f.stillOpen"
+            (change)="patch({ stillOpen: open.checked })"
+          />
+          {{ t.stillOpen }}
+        </label>
+      </div>
+      <div class="checks">
+        <label>
+          <input
+            #soon
+            type="checkbox"
+            [checked]="f.closingSoon"
+            (change)="patch({ closingSoon: soon.checked })"
+          />
+          {{ t.closingSoonFilter }}
+        </label>
+        <label>
+          <input
+            #noTest
+            type="checkbox"
+            [checked]="f.noLanguageTest"
+            (change)="patch({ noLanguageTest: noTest.checked })"
+          />
+          {{ t.noLanguageTest }}
+        </label>
+      </div>
+      @if (profile()) {
+        <div class="checks">
+          <label>
+            <input
+              #compatible
+              type="checkbox"
+              [checked]="f.onlyCompatible"
+              (change)="patch({ onlyCompatible: compatible.checked })"
+            />
+            {{ t.compatibleOnly }}
+          </label>
+        </div>
+      }
+    </form>
+
+    @if (state.status === "error") {
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="catalogue.load()"
+      />
+    } @else if (state.status === "loading") {
+      <p class="meta" role="status">{{ t.loading }}</p>
+    } @else {
+      <div class="count">
+        <b role="status">{{ t.resultsScholarships(results().length) }}</b>
+        <button type="button" class="link" (click)="reset(searchField)">
+          {{ t.reset }}
+        </button>
+      </div>
+      <div class="cards">
+        @for (item of shown(); track item.id; let i = $index) {
+          <app-scholarship-card [scholarship]="item" [index]="i % pageSize" />
+        } @empty {
+          <p class="empty">{{ t.noResults }}</p>
+        }
+      </div>
+      @if (results().length > shown().length) {
+        <div class="more-row">
+          <span class="meta">{{
+            t.showingOf(shown().length, results().length)
+          }}</span>
+          <button type="button" class="btn g" (click)="showMore()">
+            {{ t.loadMore }}
+          </button>
+        </div>
+      }
+    }
+  </div>
+</section>

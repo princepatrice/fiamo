@@ -1,0 +1,23 @@
+@let p = photo();
+@if (p && !failed()) {
+  <img
+    class="uphoto"
+    [src]="p.url"
+    [alt]="name()"
+    loading="lazy"
+    decoding="async"
+    referrerpolicy="no-referrer"
+    (error)="failed.set(true)"
+  />
+  @if (linkCredit()) {
+    <a class="ucredit" [href]="p.pageUrl" target="_blank" rel="noopener">{{
+      credit()
+    }}</a>
+  } @else {
+    <span class="ucredit">{{ credit() }}</span>
+  }
+} @else if (height(); as h) {
+  <app-scene [code]="code()" [height]="h" />
+} @else {
+  <app-scene [code]="code()" />
+}

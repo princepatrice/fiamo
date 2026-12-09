@@ -1,0 +1,107 @@
+@let s = scholarship();
+@let t = i18n.t();
+@let lang = i18n.language();
+@let days = daysLeft();
+@let uni = photoUniversity();
+<a class="card rise" [style.--i]="index()" [routerLink]="link()">
+  @if (uni) {
+    <div class="ph">
+      <app-university-photo
+        [photo]="uni.photo"
+        [code]="uni.countryCode"
+        [name]="uni.name"
+      />
+      @if (s.isSampleData) {
+        <span class="ex">{{ t.sampleTag }}</span>
+      }
+      @if (days !== null) {
+        <span class="pill" [class.gone]="days < 0">{{
+          days < 0 ? t.expired : t.daysLeft(days)
+        }}</span>
+      }
+      @if (match(); as m) {
+        <app-match-ring [score]="m" />
+      }
+    </div>
+    <h3>{{ s.name | loc: lang }}</h3>
+    <div class="meta">
+      {{ uni.name }}
+      @if (s.funder !== uni.name) {
+        · {{ s.funder }}
+      }
+    </div>
+  } @else {
+    <div class="sfund">
+      <span class="sbadge" aria-hidden="true">{{ funderBadge() }}</span>
+      <div class="sfund-text">
+        <b>{{ s.funder }}</b>
+        <span>
+          @for (
+            code of s.destinationCountryCodes;
+            track code;
+            let last = $last
+          ) {
+            <app-country-flag
+              [code]="code"
+              [emoji]="countries().get(code)?.flagEmoji ?? ''"
+            />{{ (countries().get(code)?.name | loc: lang) || code
+            }}{{ last ? "" : ", " }}
+          }
+        </span>
+      </div>
+      @if (match(); as m) {
+        <app-match-ring [score]="m" />
+      }
+    </div>
+    <h3>{{ s.name | loc: lang }}</h3>
+    <dl class="sfacts">
+      @if (stipend(); as amount) {
+        <div>
+          <dt>{{ t.monthlyStipend }}</dt>
+          <dd>{{ amount }}</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ t.levels }}</dt>
+        <dd>
+          @for (level of s.levels; track level; let last = $last) {
+            {{ t.levelLabels[level] }}{{ last ? "" : ", " }}
+          }
+        </dd>
+      </div>
+    </dl>
+  }
+  <div class="tags">
+    @if (!uni && s.isSampleData) {
+      <span class="tag">{{ t.sampleTag }}</span>
+    }
+    @if (criteria(); as c) {
+      <app-eligibility-badge [criteria]="c" />
+    }
+    <app-togolese-badge [value]="s.openToTogolese" />
+    <span class="tag">{{
+      s.fundingType === "full" ? t.fundingFull : t.fundingPartial
+    }}</span>
+    @if (uni) {
+      @for (level of s.levels; track level) {
+        <span class="tag">{{ t.levelLabels[level] }}</span>
+      }
+    }
+  </div>
+  <div class="dl">
+    <span>{{ t.deadline }}</span>
+    <b>{{ s.deadline ? (s.deadline | longDate: lang) : t.noDeadline }}</b>
+  </div>
+  @if (!uni && days !== null) {
+    <div class="scount">
+      <span class="left" [class.gone]="days < 0">{{
+        days < 0 ? t.expired : t.daysLeft(days)
+      }}</span>
+      @if (countdownWidth(); as width) {
+        <span class="sbar" aria-hidden="true"
+          ><span [style.width]="width"></span
+        ></span>
+      }
+    </div>
+  }
+</a>

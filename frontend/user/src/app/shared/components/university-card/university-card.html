@@ -1,0 +1,55 @@
+@let u = university();
+@let t = i18n.t();
+@let lang = i18n.language();
+@let country = catalogue.countryByCode().get(u.countryCode);
+@let yearly = cost();
+<a class="card rise" [style.--i]="index()" [routerLink]="link()">
+  <div class="ph">
+    <app-university-photo
+      [photo]="u.photo"
+      [code]="u.countryCode"
+      [name]="u.name"
+    />
+    @if (u.isSampleData) {
+      <span class="ex">{{ t.sampleTag }}</span>
+    }
+    @if (match(); as m) {
+      <app-match-ring [score]="m" />
+    }
+  </div>
+  <h3>{{ u.name }}</h3>
+  <div class="meta">
+    <app-country-flag
+      [code]="u.countryCode"
+      [emoji]="country?.flagEmoji ?? ''"
+    />{{ u.city }},
+    {{ (country?.name | loc: lang) || u.countryCode }}
+  </div>
+  <div class="tags">
+    @if (criteria(); as c) {
+      <app-eligibility-badge [criteria]="c" />
+    }
+    @for (level of u.levels; track level) {
+      <span class="tag">{{ t.levelLabels[level] }}</span>
+    }
+    @for (code of u.languagesOfInstruction; track code) {
+      <span class="tag">{{ t.languageNames[code] ?? code }}</span>
+    }
+    @if (u.preparatoryYearForBac) {
+      <span class="tag chk">{{ t.prepRequired }}</span>
+    }
+    @if (u.financialAidPolicy === "need_blind") {
+      <span class="tag ok">{{ t.needBlind }}</span>
+    }
+    @if (u.feeWaiverPossible) {
+      <span class="tag ok">{{ t.feeWaiver }}</span>
+    }
+    @if (!u.languageRequirements.length) {
+      <span class="tag">{{ t.noLanguageTest }}</span>
+    }
+  </div>
+  <div class="dl">
+    <span>{{ t.estimatedCostPerYear }}</span>
+    <b>{{ yearly !== null ? "≈ " + (yearly | fcfa: lang) : t.costUnknown }}</b>
+  </div>
+</a>

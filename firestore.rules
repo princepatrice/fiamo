@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isPublished() {
+      return resource.data.status == "published";
+    }
+
+    match /universities/{universityId} {
+      allow read: if isPublished();
+      allow write: if false;
+    }
+
+    match /scholarships/{scholarshipId} {
+      allow read: if isPublished();
+      allow write: if false;
+    }
+
+    match /programs/{programId} {
+      allow read: if isPublished();
+      allow write: if false;
+    }
+
+    match /guides/{guideId} {
+      allow read: if isPublished();
+      allow write: if false;
+    }
+
+    match /countries/{countryCode} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /fieldsOfStudy/{fieldId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

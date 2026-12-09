@@ -1,0 +1,46 @@
+{
+  "name": "fiamo-backend",
+  "version": "1.0.0",
+  "description": "FIAMO backend: TypeScript Firebase Cloud Functions",
+  "private": true,
+  "main": "lib/backend/src/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "lint": "eslint . && cd .. && eslint shared",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "serve": "npm run build && firebase emulators:start --project demo-fiamo --only functions,firestore,auth,storage",
+    "grant-admin": "tsx test/grant-admin-role.ts",
+    "seed:reference": "tsx test/seed-reference-data.ts",
+    "seed:sources": "tsx test/seed-discovery-sources.ts",
+    "catalogue:rebuild": "tsx test/rebuild-catalogue.ts",
+    "seed:reference:prod": "tsx test/seed-reference-data.ts --production",
+    "seed:sources:prod": "tsx test/seed-discovery-sources.ts --production",
+    "catalogue:rebuild:prod": "tsx test/rebuild-catalogue.ts --production",
+    "job": "tsx test/run-scheduled-job.ts",
+    "job:prod": "tsx test/run-scheduled-job.ts --production",
+    "photos:queue:prod": "tsx test/queue-university-photos.ts --production",
+    "pages:requeue:prod": "tsx test/requeue-university-pages.ts --production"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^7.4.0",
+    "robots-parser": "^3.1.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.19.43",
+    "domhandler": "^5.0.3",
+    "eslint": "^8.57.1",
+    "eslint-plugin-typescript-sort-keys": "^3.3.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

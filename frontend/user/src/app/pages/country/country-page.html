@@ -1,0 +1,77 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let state = loader.state();
+<section class="band">
+  <div class="wrap">
+    @if (state.status === "loading") {
+      <p class="meta" role="status">{{ t.loading }}</p>
+    } @else if (state.status === "error") {
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="loader.retry()"
+      />
+    } @else {
+      @let d = state.data;
+      @let name = d.country.name | loc: lang;
+      <div class="pagehead mb-8">
+        <div>
+          <h1>{{ d.country.flagEmoji }} {{ name }}</h1>
+          <p class="lead">{{ t.countryLead(name) }}</p>
+          <div class="tags mt-3">
+            <span class="tag">{{
+              t.countScholarships(d.scholarshipCount)
+            }}</span>
+            <span class="tag">{{
+              t.countUniversities(d.universityCount)
+            }}</span>
+          </div>
+        </div>
+        <div class="art" aria-hidden="true">
+          <app-scene [code]="d.country.code" [height]="170" />
+        </div>
+      </div>
+
+      <section class="mb-10" aria-labelledby="rules-title">
+        <h2 id="rules-title" class="mb-4">{{ t.countryRules(name) }}</h2>
+        <app-country-rules [country]="d.country" />
+        <app-official-note class="mt-4" />
+      </section>
+
+      <section class="mb-10" aria-labelledby="country-scholarships-title">
+        <div class="sec">
+          <h2 id="country-scholarships-title">{{ t.countryScholarships }}</h2>
+          <a
+            [routerLink]="i18n.link(segments.scholarships)"
+            (click)="presetScholarships()"
+            >{{ t.seeAll }}</a
+          >
+        </div>
+        <div class="cards">
+          @for (item of scholarships(); track item.id; let i = $index) {
+            <app-scholarship-card [scholarship]="item" [index]="i" />
+          } @empty {
+            <p class="empty">{{ t.noResults }}</p>
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="country-universities-title">
+        <div class="sec">
+          <h2 id="country-universities-title">{{ t.countryUniversities }}</h2>
+          <a
+            [routerLink]="i18n.link(segments.universities)"
+            (click)="presetUniversities()"
+            >{{ t.seeAll }}</a
+          >
+        </div>
+        <div class="cards">
+          @for (item of universities(); track item.id; let i = $index) {
+            <app-university-card [university]="item" [index]="i" />
+          } @empty {
+            <p class="empty">{{ t.noResults }}</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</section>

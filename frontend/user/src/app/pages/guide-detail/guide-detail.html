@@ -1,0 +1,76 @@
+@let t = i18n.t();
+@let lang = i18n.language();
+@let state = loader.state();
+<section class="band pt-6">
+  <div class="wrap">
+    <a class="back" [routerLink]="i18n.link(segments.guides)"
+      >← {{ t.backToGuides }}</a
+    >
+    @if (state.status === "loading") {
+      <p class="meta" role="status">{{ t.loading }}</p>
+    } @else if (state.status === "error") {
+      <app-load-error
+        [correlationId]="state.correlationId"
+        (retry)="loader.retry()"
+      />
+    } @else {
+      @let g = state.data;
+      <article class="prose mt-4">
+        <div class="gi mb-6">
+          @if (icon(); as href) {
+            <span class="ico"
+              ><svg viewBox="0 0 64 64" aria-hidden="true">
+                <use [attr.href]="href" /></svg
+            ></span>
+          }
+          <div>
+            <span class="cat block">{{
+              t.guideCategoryLabels[g.category]
+            }}</span>
+            <h1>{{ g.title | loc: lang }}</h1>
+            <span class="meta">{{ g.updatedAt | longDate: lang }}</span>
+          </div>
+        </div>
+        @if (sampleMode) {
+          <p class="ex mb-4">{{ t.sampleGuideNote }}</p>
+        }
+        @for (block of blocks(); track $index) {
+          @switch (block.kind) {
+            @case ("heading") {
+              @if (block.level === 2) {
+                <h2>{{ block.text }}</h2>
+              } @else {
+                <h3>{{ block.text }}</h3>
+              }
+            }
+            @case ("list") {
+              @if (block.ordered) {
+                <ol>
+                  @for (item of block.items; track $index) {
+                    <li>
+                      <app-markdown-spans [spans]="item" />
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <ul>
+                  @for (item of block.items; track $index) {
+                    <li>
+                      <app-markdown-spans [spans]="item" />
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ("paragraph") {
+              <p>
+                <app-markdown-spans [spans]="block.spans" />
+              </p>
+            }
+          }
+        }
+        <app-official-note class="mt-6" />
+      </article>
+    }
+  </div>
+</section>

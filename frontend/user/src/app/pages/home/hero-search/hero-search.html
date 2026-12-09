@@ -1,0 +1,80 @@
+@let t = i18n.t();
+@let list = suggestions();
+<div #wrapper class="srch-wrap" (focusout)="onFocusOut($event, wrapper)">
+  <form class="search" role="search" (submit)="submit($event)">
+    <input
+      #field
+      type="search"
+      autocomplete="off"
+      role="combobox"
+      aria-controls="hero-suggestions"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="open() && list.length > 0"
+      [attr.aria-activedescendant]="
+        active() >= 0 ? 'hero-option-' + active() : null
+      "
+      [attr.aria-label]="t.search"
+      [placeholder]="t.heroPlaceholder"
+      [value]="query()"
+      (input)="onInput(field.value)"
+      (keydown)="onKeydown($event)"
+      (focus)="open.set(true)"
+    />
+    <select
+      #levelSelect
+      [attr.aria-label]="t.filterLevel"
+      (change)="onLevel(levelSelect.value)"
+    >
+      <option value="" [selected]="level() === ''">{{ t.anyLevel }}</option>
+      @for (item of levels; track item) {
+        <option [value]="item" [selected]="level() === item">
+          {{ t.levelLabels[item] }}
+        </option>
+      }
+    </select>
+    <button type="submit" class="btn">{{ t.searchSubmit }}</button>
+  </form>
+  @if (open() && list.length) {
+    <div
+      class="sugg"
+      id="hero-suggestions"
+      role="listbox"
+      [attr.aria-label]="t.suggestions"
+    >
+      @for (entry of list; track entry.group + entry.id; let i = $index) {
+        <button
+          type="button"
+          class="ri w-full text-start"
+          role="option"
+          tabindex="-1"
+          [id]="'hero-option-' + i"
+          [class.on]="i === active()"
+          [attr.aria-selected]="i === active()"
+          (click)="pick(entry)"
+          (mouseenter)="active.set(i)"
+        >
+          @if (entry.countryCode) {
+            <span class="th"><app-scene [code]="entry.countryCode" /></span>
+          } @else {
+            <span class="th ic">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <use href="#g-dip" />
+              </svg>
+            </span>
+          }
+          <span>
+            <b>{{ entry.title }}</b>
+            <small
+              >{{ t.groupLabels[entry.group] }} · {{ entry.subtitle }}</small
+            >
+          </span>
+          @if (entry.daysLeft !== null) {
+            <span class="left" [class.gone]="entry.daysLeft < 0">{{
+              entry.daysLeft < 0 ? t.expired : t.daysLeft(entry.daysLeft)
+            }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
+</div>
